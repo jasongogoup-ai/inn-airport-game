@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>INN · 因斯布鲁克机场</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M16 5l2.2 8.2L27 16l-8.8 2.2L16 27l-2.2-8.8L5 16l8.8-2.8z' fill='%2338bdf8'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="调度因斯布鲁克的 A320 航班，分配机位、协调地勤，在山谷间掌管一条繁忙的跑道。"
+    />
+    <script type="module" crossorigin src="./assets/index-DnrbXKhj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BLRoLzTN.css">
+  </head>
+  <body data-pane="ops">
+    <div id="game-viewport">
+      <canvas id="airport-canvas" aria-label="3D 机场运营沙盘"></canvas>
+
+      <!-- 3D Projected Floating Aircraft & Stand Cards Layer -->
+      <div id="floating-labels-layer"></div>
+
+      <header id="top-telemetry-bar" class="glass">
+        <div class="brand">
+          <div class="logo">
+            <svg viewBox="0 0 48 38" aria-hidden="true">
+              <path fill="#93e1ff" d="M2 32 18 7 23 15 12 32Z" />
+              <path fill="#fff" d="M14 32 31 4 47 32 31 17 24 27 30 24 35 32Z" /></svg
+            >INN
+          </div>
+          <div class="station">
+            <h1>因斯布鲁克机场</h1>
+            <div class="runway">
+              <i class="status-dot" id="runway-status-dot"></i><span id="runway-status-text"></span>
+            </div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="stat money" data-icon="Wallet">
+            <div><small>运营资金</small><b id="hud-credits"></b></div>
+          </div>
+          <div class="stat medals" data-icon="Medal">
+            <div><small>奖章</small><b id="hud-medals"></b></div>
+          </div>
+          <div class="stat" data-icon="UsersRound">
+            <div><small>可用地勤</small><b id="hud-crew-pool"></b></div>
+          </div>
+          <div class="stat stat-rep" data-icon="TrendingUp">
+            <div><small>声望</small><b id="hud-reputation"></b></div>
+          </div>
+        </div>
+        <nav id="tools" aria-label="显示面板">
+          <button data-pane-btn="tower" data-icon="PlaneLanding" title="航班">航班</button>
+          <button data-pane-btn="ops" data-icon="UsersRound" title="地勤">地勤</button>
+          <button data-pane-btn="view" data-icon="Eye" title="只看机场" aria-label="只看机场"></button>
+        </nav>
+        <div class="top-tools">
+          <button id="settings" title="环境与设置" aria-controls="preferences" aria-expanded="false">
+            <span id="sky-icon" data-icon="Sun"></span><span id="hud-local-clock"></span
+            ><i data-icon="ChevronDown"></i>
+          </button>
+          <button
+            id="btn-mute-audio"
+            data-icon="Volume2"
+            title="切换音效"
+            aria-label="切换音效"
+          ></button>
+          <button id="rotate-view" data-icon="Smartphone" hidden></button>
+          <button id="toggle-ui" data-icon="Maximize" title="收起面板" aria-label="收起面板"></button>
+        </div>
+      </header>
+      <section id="preferences" class="glass" hidden>
+        <div class="info-card-header"><b id="hud-level"></b><span id="hud-xp-text"></span></div>
+        <div class="mini-progress-track"><div class="mini-progress-fill" id="hud-xp-fill"></div></div>
+        <div id="reserve"></div>
+        <div class="options">
+          <button class="active" data-time="DAY" data-icon="Sun">白天</button>
+          <button data-time="SUNSET" data-icon="Sunset">黄昏</button>
+          <button data-time="NIGHT" data-icon="Moon">夜间</button>
+        </div>
+        <div class="options">
+          <button class="active" data-weather="CLEAR" data-icon="Sun">晴天</button>
+          <button data-weather="RAIN" data-icon="CloudRain">降雨</button>
+          <button data-weather="SNOW" data-icon="Snowflake" title="航班需要除冰">降雪</button>
+        </div>
+        <button id="btn-reset-save" data-icon="RotateCcw">重置进度</button>
+      </section>
+      <aside id="left-atc-panel" class="glass">
+        <div class="panel-header">
+          <h2 data-icon="PlaneLanding">航班</h2>
+          <span id="atc-active-count"></span>
+        </div>
+        <div id="atc-strips-container" class="scrollable-list"></div>
+        <div class="shift">
+          <div>
+            <strong data-icon="Trophy">连续准点 <span id="shift-count"></span></strong
+            ><span>每 3 班 +450</span>
+          </div>
+          <div class="mini-progress-track">
+            <div class="mini-progress-fill amber" id="shift-track"></div>
+          </div>
+        </div>
+      </aside>
+      <aside id="right-management-panel" class="glass">
+        <div class="panel-header">
+          <h2 data-icon="UsersRound">地勤调度</h2>
+          <span id="job-counter"></span>
+        </div>
+        <div id="right-tab-content" class="scrollable-list"></div>
+      </aside>
+      <section id="management" class="glass" hidden>
+        <div class="panel-header">
+          <h2 id="management-title"></h2>
+          <button id="dismiss" data-icon="X" aria-label="关闭"></button>
+        </div>
+        <div id="management-body" class="scrollable-list"></div>
+      </section>
+      <div id="radio-toast-feed" aria-live="polite" hidden></div>
+      <footer id="bottom-bar">
+        <nav id="business" class="glass" aria-label="机场管理">
+          <button data-tab="stands" data-icon="Construction">扩建</button>
+          <button data-tab="shop" data-icon="ShoppingBag">采购</button>
+          <button data-tab="contracts" data-icon="Waypoints">航线</button>
+          <button data-tab="auto" data-icon="BriefcaseBusiness">团队</button>
+        </nav>
+        <button
+          id="show-cams"
+          class="glass"
+          data-icon="Camera"
+          aria-label="切换视角"
+          aria-expanded="false"
+        ></button>
+        <nav id="camera-presets-bar" class="glass" aria-label="视角">
+          <button data-cam="overview" data-icon="Map">全景</button>
+          <button data-cam="apron" data-icon="Plane" class="active">机坪</button>
+          <button data-cam="nose" data-icon="Navigation">机头</button>
+          <button data-cam="door" data-icon="DoorOpen">舱门</button>
+          <button data-cam="terminal" data-icon="Building2">航站楼</button>
+          <button data-cam="runway" data-icon="PlaneTakeoff">跑道</button>
+          <button data-cam="tower" data-icon="TowerControl">塔台</button>
+        </nav>
+        <div class="speed glass">
+          <button id="start-clock" data-icon="Play">开始</button>
+          <button id="speed-0" data-speed="0" data-icon="Pause" hidden>暂停</button>
+          <button id="speed-1" data-speed="1" class="active">1×</button>
+          <button id="speed-2" data-speed="2">2×</button>
+          <button id="speed-4" data-speed="4">4×</button>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
